@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>글쓰기 · to all the boys I love</title>
+<style>
+:root{--bg:#f8ecfb;--card:#fff;--ink:#3a2340;--mut:#9a7fa0;--line:#ead6ef;--pri:#641a65;--pri2:#f2d8f3;--bad:#b0413e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+body{padding:max(16px,env(safe-area-inset-top)) 14px 80px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--pri);margin:6px 0 18px;display:flex;justify-content:space-between;align-items:center}
+h1 a{color:var(--mut);text-decoration:none;font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 5px;letter-spacing:.04em}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fdf8fe;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#c79acb;background:#fff}
+textarea{min-height:46vh;resize:vertical;line-height:1.75}
+textarea.code{font:13px/1.6 ui-monospace,Menlo,monospace}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.row .fit{flex:0 0 auto}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+button.bad{color:var(--bad);border-color:#e9c3c1}
+button.sm{padding:6px 12px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:7px 14px;font-size:13px}
+.seg button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
+.list li:last-child{border-bottom:0}
+.list .t{flex:1;min-width:0}
+.list .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .t small{color:var(--mut);font-size:12px}
+.list .pv{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(248,236,251,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;gap:10px;justify-content:flex-end}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.hidden{display:none!important}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.filter button{padding:4px 11px;font-size:12px}
+.filter button.on{background:var(--pri2);color:var(--pri);border-color:#e3bfe6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>✎ write</span><a href="./" target="_blank">사이트 보기 ↗</a></h1>
+
+  <!-- 토큰 -->
+  <section class="card hidden" id="v-token">
+    <label>GitHub 토큰</label>
+    <input id="tk" type="password" placeholder="github_pat_…" autocomplete="off">
+    <p class="hint">yvanstadel/log 저장소에 Contents 읽기·쓰기 권한이 있는 토큰이에요. 이 기기에만 저장돼요.</p>
+    <div class="tools"><button class="pri" id="tk-save">저장하고 시작</button></div>
+  </section>
+
+  <!-- 목록 -->
+  <section class="hidden" id="v-list">
+    <div class="card">
+      <div class="row"><button class="pri" id="new">＋ 새 글 쓰기</button><button class="fit sm" id="reload">새로고침</button></div>
+    </div>
+    <div class="card">
+      <div class="filter" id="filter"></div>
+      <ul class="list" id="posts"></ul>
+    </div>
+    <div class="card">
+      <label>카테고리</label>
+      <input id="cats" placeholder="쉼표로 구분 (예: Dear Elias, Dear Yvan)">
+      <p class="hint">사이트 메뉴에 보이는 순서예요.</p>
+      <div class="tools"><button class="sm" id="cats-save">카테고리 저장</button><button class="sm" id="tk-change">토큰 바꾸기</button></div>
+    </div>
+  </section>
+
+  <!-- 편집 -->
+  <section class="hidden" id="v-edit">
+    <div class="card">
+      <label>제목</label>
+      <input id="f-title" placeholder="제목">
+      <label>부제 (선택)</label>
+      <input id="f-subt" placeholder="목록에 작게 보이는 한 줄">
+      <div class="row">
+        <div><label>카테고리</label><select id="f-cat"></select></div>
+        <div><label>날짜</label><input id="f-date" type="date"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="fit seg" id="mode"><button data-m="text" class="on">글</button><button data-m="html">HTML</button></div>
+        <span></span>
+        <button class="fit sm" id="pic">📷 사진 넣기</button>
+        <input type="file" id="pic-file" accept="image/*" class="hidden">
+      </div>
+      <textarea id="f-body" placeholder="여기에 글을 써요."></textarea>
+      <p class="hint" id="mode-hint"></p>
+    </div>
+    <div class="card hidden" id="del-card">
+      <button class="bad sm" id="del">이 글 삭제</button>
+    </div>
+  </section>
+</div>
+
+<div class="bar hidden" id="bar"><div class="wrap">
+  <button id="cancel">목록</button>
+  <button class="pri" id="save">올리기</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  var REPO = 'yvanstadel/log', BR = 'main', H = 'toalltheboysilove';
+  var DOCS = 'data/docs.json', PAGE = 'pages/' + H, POSTS = PAGE + '/posts/', INDEX = PAGE + '/meta/index';
+  var API = 'https://api.github.com/repos/' + REPO + '/contents/';
+  var $ = function (s) { return document.getElementById(s); };
+  var docs = null, sha = null, editing = null, mode = 'text', filt = '', pics = [], orig = null;
+
+  function toast(t, ms) { var e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('show'); }, ms || 2200); }
+  function show(v) { ['v-token', 'v-list', 'v-edit'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('bar').classList.toggle('hidden', v !== 'v-edit'); window.scrollTo(0, 0); }
+  function tok() { try { return localStorage.getItem('lvw_token') || ''; } catch (e) { return ''; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  async function gh(path, opt) {
+    opt = opt || {};
+    var h = Object.assign({ Authorization: 'Bearer ' + tok(), 'X-GitHub-Api-Version': '2022-11-28' }, opt.headers || {});
+    var r = await fetch(API + path.split('/').map(encodeURIComponent).join('/') + (opt.method ? '' : '?ref=' + BR + '&t=' + Date.now()), Object.assign({}, opt, { headers: h, cache: 'no-store' }));
+    if (!r.ok) { var e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+    return r;
+  }
+  function b64(bytes) { var s = '', i, C = 0x8000; for (i = 0; i < bytes.length; i += C) s += String.fromCharCode.apply(null, bytes.subarray(i, i + C)); return btoa(s); }
+
+  async function load() {
+    var meta = await (await gh(DOCS, { headers: { Accept: 'application/vnd.github+json' } })).json();
+    sha = meta.sha;
+    var raw = await (await gh(DOCS, { headers: { Accept: 'application/vnd.github.raw' } })).text();
+    docs = JSON.parse(raw);
+  }
+  async function putDocs(msg) {
+    var body = JSON.stringify({ message: msg, branch: BR, sha: sha, content: b64(new TextEncoder().encode(JSON.stringify(docs))) });
+    var r = await gh(DOCS, { method: 'PUT', body: body, headers: { 'Content-Type': 'application/json' } });
+    sha = (await r.json()).content.sha;
+  }
+  // 저장: 최신본을 받아 고친 뒤 올림. 그 사이 바뀌었으면(409) 다시 받아 한 번 더
+  async function commit(msg, mutate) {
+    for (var i = 0; i < 2; i++) {
+      try { await load(); mutate(docs); delete docs[INDEX]; await putDocs(msg); return; }
+      catch (e) { if (e.status !== 409 && e.status !== 422 || i) throw e; }
+    }
+  }
+
+  function page() { return docs[PAGE] || {}; }
+  function cats() {
+    var c = (page().cats || []).filter(function (x) { return x && x !== 'archive' && x !== 'ooc'; });
+    posts().forEach(function (p) { if (p.cat && c.indexOf(p.cat) < 0) c.push(p.cat); });
+    return c;
+  }
+  function posts() {
+    return Object.keys(docs).filter(function (k) { return k.indexOf(POSTS) === 0; })
+      .map(function (k) { return Object.assign({ id: k.slice(POSTS.length) }, docs[k]); })
+      .sort(function (a, b) { return a.id < b.id ? 1 : a.id > b.id ? -1 : 0; });
+  }
+
+  function renderList() {
+    var cs = page().cats || [];
+    $('cats').value = cs.join(', ');
+    var all = posts(), f = $('filter');
+    f.innerHTML = ['<button data-f="" class="' + (filt ? '' : 'on') + '">전체 ' + all.length + '</button>']
+      .concat(cats().map(function (c) { var n = all.filter(function (p) { return p.cat === c; }).length; return '<button data-f="' + esc(c) + '" class="' + (filt === c ? 'on' : '') + '">' + esc(c) + ' ' + n + '</button>'; })).join('');
+    var ps = all.filter(function (p) { return !filt || p.cat === filt; });
+    $('posts').innerHTML = ps.map(function (p) {
+      return '<li data-id="' + esc(p.id) + '"><div class="t"><b>' + esc(p.title || '(제목 없음)') + '</b><small>' + esc(p.date || '') + ' · ' + esc(p.cat || '분류 없음') + (p.subt ? ' · ' + esc(p.subt) : '') + '</small></div>' + (p.html ? '<span class="pv">HTML</span>' : '') + '</li>';
+    }).join('') || '<li><div class="t"><small>글이 없어요.</small></div></li>';
+  }
+
+  // ── 글 ↔ HTML ──
+  function inline(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*/g, '$1<i>$2</i>');
+  }
+  function textToHtml(t) {
+    t = t.replace(/\r/g, '');
+    return t.split(/\n{2,}/).map(function (para) {
+      if (!para.trim()) return '';
+      var lines = para.split('\n').map(function (ln) {
+        var m = ln.trim().match(/^\[사진(\d+)\]$/);
+        if (m && pics[m[1] - 1]) return '<img src="' + esc(pics[m[1] - 1]) + '" alt="" loading="lazy">';
+        return inline(ln.replace(/\\(.)/g, '\u0000$1')).replace(/\u0000(.)/g, '$1');
+      });
+      return '<p>' + lines.join('<br>') + '</p>';
+    }).join('');
+  }
+  function excerpt(html) {
+    var d = document.createElement('div'); d.innerHTML = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<(br|\/p|\/div|\/h\d)>/gi, ' ');
+    return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+  }
+  function imgsOf(html) { var a = [], re = /<img[^>]+src="(img\/[^"]+)"/g, m; while ((m = re.exec(html))) if (a.indexOf(m[1]) < 0) a.push(m[1]); return a; }
+
+  function setMode(m) {
+    mode = m;
+    [].forEach.call(document.querySelectorAll('#mode button'), function (b) { b.classList.toggle('on', b.dataset.m === m); });
+    $('f-body').classList.toggle('code', m === 'html');
+    $('mode-hint').innerHTML = m === 'html'
+      ? 'HTML을 그대로 붙여 넣으면 그대로 보여요.'
+      : '빈 줄 = 새 문단 · 엔터 = 줄바꿈 · <b>**굵게**</b> · <i>*기울임*</i> · 사진은 「📷 사진 넣기」로';
+  }
+  function today() { var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+
+  function openEdit(id) {
+    editing = id || null;
+    var c = cats(), p = id ? Object.assign({}, docs[POSTS + id]) : null;
+    $('f-cat').innerHTML = c.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '<option value="">분류 없음</option>';
+    $('f-title').value = p ? p.title || '' : '';
+    $('f-subt').value = p ? p.subt || '' : '';
+    $('f-cat').value = p ? p.cat || '' : (filt || c[0] || '');
+    $('f-date').value = p && p.date ? p.date.replace(/\./g, '-') : today();
+    // 글 모드 글은 러브로그와 같은 방식(raw)으로 저장돼서 사이트가 그대로 꾸며 보여 줌
+    orig = p;
+    pics = p && !p.html ? (p.imgs || []).slice() : [];
+    setMode(p && p.html ? 'html' : 'text');
+    $('mode').classList.toggle('hidden', !!p);
+    $('f-body').value = p ? (p.html ? (p.raw || p.body || '') : (p.raw || '')) : '';
+    $('del-card').classList.toggle('hidden', !p);
+    $('save').textContent = p ? '고치기' : '올리기';
+    show('v-edit');
+  }
+
+  async function save() {
+    var title = $('f-title').value.trim(), src = $('f-body').value;
+    if (!title) return toast('제목을 써 주세요');
+    if (!src.trim()) return toast('본문이 비어 있어요');
+    var body = mode === 'html' ? src : (orig && !orig.html && orig.raw === src && orig.body) ? orig.body : textToHtml(src);
+    var date = ($('f-date').value || today()).replace(/-/g, '.');
+    var btn = $('save'); btn.disabled = true; toast('올리는 중…', 60000);
+    try {
+      var id = editing;
+      await commit((editing ? '글 고치기: ' : '새 글: ') + title, function (d) {
+        if (!id) {
+          var base = date.slice(2).replace(/\./g, ''), n = 1;
+          while (d[POSTS + base + '-' + n]) n++;
+          id = base + '-' + n;
+        }
+        var old = d[POSTS + id] || {};
+        d[POSTS + id] = Object.assign({
+          mpin: false, priv: false, hint: '', thumbPos: null, encK: '', mut: false, ts: {}, secret: false, thumbShow: '',
+          cmtOff: false, encImgs: '', encRaw: '', feat: false, lk: false, tags: [], thumb: '', pinned: false, schedAt: null, rec: '', encFiles: []
+        }, old, {
+          title: title, subt: $('f-subt').value.trim(), cat: $('f-cat').value, date: date,
+          html: mode === 'html', raw: src, body: body, excerpt: excerpt(body), imgs: mode === 'html' ? imgsOf(body) : pics.slice()
+        });
+        if (editing) d[POSTS + id].editedAt = Date.now();
+      });
+      toast(editing ? '고쳤어요! 1~2분 뒤 사이트에 보여요' : '올렸어요! 1~2분 뒤 사이트에 보여요', 3500);
+      renderList(); show('v-list');
+    } catch (e) { toast(e.status === 401 || e.status === 403 ? '토큰을 확인해 주세요 (' + e.status + ')' : '저장 실패: ' + e.message, 5000); }
+    btn.disabled = false;
+  }
+
+  async function del() {
+    if (!editing || !confirm('이 글을 지울까요? 되돌릴 수 없어요.')) return;
+    var id = editing; toast('지우는 중…', 60000);
+    try { await commit('글 삭제: ' + id, function (d) { delete d[POSTS + id]; }); toast('지웠어요'); renderList(); show('v-list'); }
+    catch (e) { toast('삭제 실패: ' + e.message, 5000); }
+  }
+
+  async function addPic(file) {
+    if (!file) return;
+    toast('사진 올리는 중…', 60000);
+    try {
+      var img = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = URL.createObjectURL(file); });
+      var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      var cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var blob = await new Promise(function (res) { cv.toBlob(res, 'image/jpeg', 0.86); });
+      var name = 'img/w' + Date.now().toString(36) + '.jpg';
+      await gh(name, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: '사진: ' + name, branch: BR, content: b64(new Uint8Array(await blob.arrayBuffer())) }) });
+      if (mode !== 'html') pics.push(name);
+      var ta = $('f-body'), ins = mode === 'html' ? '<img src="' + name + '" alt="" loading="lazy">' : '\n[사진' + pics.length + ']\n';
+      var a = ta.selectionStart || ta.value.length;
+      ta.value = ta.value.slice(0, a) + ins + ta.value.slice(ta.selectionEnd || a);
+      toast('사진을 넣었어요');
+    } catch (e) { toast('사진 실패: ' + (e.message || e), 5000); }
+    $('pic-file').value = '';
+  }
+
+  async function start() {
+    if (!tok()) return show('v-token');
+    toast('불러오는 중…', 60000);
+    try { await load(); renderList(); show('v-list'); toast('준비됐어요'); }
+    catch (e) { toast(e.status === 401 || e.status === 403 || e.status === 404 ? '토큰이 맞지 않아요 (' + e.status + ')' : '불러오기 실패: ' + e.message, 5000); show('v-token'); }
+  }
+
+  $('tk-save').onclick = function () { try { localStorage.setItem('lvw_token', $('tk').value.trim()); } catch (e) {} start(); };
+  $('tk-change').onclick = function () { $('tk').value = ''; show('v-token'); };
+  $('reload').onclick = start;
+  $('new').onclick = function () { openEdit(null); };
+  $('posts').onclick = function (e) { var li = e.target.closest('li[data-id]'); if (li) openEdit(li.dataset.id); };
+  $('filter').onclick = function (e) { var b = e.target.closest('button'); if (b) { filt = b.dataset.f; renderList(); } };
+  $('mode').onclick = function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+  $('cancel').onclick = function () { if ($('f-body').value && !confirm('저장 안 한 내용은 사라져요. 목록으로 갈까요?')) return; renderList(); show('v-list'); };
+  $('save').onclick = save;
+  $('del').onclick = del;
+  $('pic').onclick = function () { $('pic-file').click(); };
+  $('pic-file').onchange = function () { addPic(this.files[0]); };
+  $('cats-save').onclick = async function () {
+    var list = $('cats').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    toast('저장 중…', 60000);
+    try { await commit('카테고리 바꾸기', function (d) { d[PAGE].cats = list; }); renderList(); toast('카테고리를 바꿨어요'); }
+    catch (e) { toast('저장 실패: ' + e.message, 5000); }
+  };
+  start();
+})();
+</script>
+</body>
+</html>
