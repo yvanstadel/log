@@ -102,7 +102,7 @@ const getPath = (o, path) => { const ks = String(path).split("."); let t = o; fo
 const DOCS = new Map();   // path → data(메모리)
 let me = null;   // 서버판: /api/me 결과 { role, uid, name }
 if (STATIC) {
-  const j = await (await fetch("./data/docs.json", { cache: "no-cache" })).json();
+  const j = await (await fetch("./data/docs.json?t=" + Date.now(), { cache: "no-cache" })).json();
   for (const k in j) DOCS.set(k, thaw(j[k]));
 } else if (SERVER) {
   const j = await api("/api/docs");
